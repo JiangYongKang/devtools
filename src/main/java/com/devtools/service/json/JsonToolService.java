@@ -3,6 +3,7 @@ package com.devtools.service.json;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONConfig;
 import cn.hutool.json.JSONException;
+import cn.hutool.json.JSONNull;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import org.springframework.stereotype.Service;
@@ -393,7 +394,7 @@ public class JsonToolService {
     }
 
     private String formatPrimitive(Object value) {
-        if (value == null || value == JsonNull.getInstance()) {
+        if (value == null || value instanceof JSONNull) {
             return "null";
         }
         if (value instanceof String str) {
