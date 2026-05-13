@@ -1,6 +1,7 @@
 package com.devtools.cryptorotate;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * 单个密钥生成结果（服务层）。
@@ -109,33 +110,3 @@ public record KeyResult(
         );
     }
 }
-
-/**
- * 批量密钥生成结果（服务层）。
- * 线程安全：record 不可变，线程安全。
- */
-record BatchKeyResult(
-        boolean allSuccess,
-        int totalCount,
-        int successCount,
-        int errorCount,
-        String templateVersion,
-        String batchDigest,
-        List<KeyResult> items
-) {}
-
-/**
- * 轮换提示结果。
- * 线程安全：record 不可变，线程安全。
- */
-record RotationHintResult(
-        AlgorithmFamily family,
-        Integer keySize,
-        String curveName,
-        DeprecationLevel deprecationLevel,
-        String deprecationMessage,
-        Integer recommendedRotationDays,
-        LocalDate recommendedRotateBy,
-        LocalDate estimatedExpiryDate,
-        boolean isDeprecationImminent
-) {}

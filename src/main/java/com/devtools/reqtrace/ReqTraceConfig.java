@@ -8,7 +8,6 @@ public final class ReqTraceConfig {
     public static final String SPAN_ID_HEADER = "X-Span-Id";
     public static final String PARENT_SPAN_ID_HEADER = "X-Parent-Span-Id";
     public static final String OTEL_TRACEPARENT_HEADER = "traceparent";
-    public static final String OTEL_TRACESTATE_HEADER = "tracestate";
 
     public static final int MAX_TRACE_ID_LENGTH = 64;
     public static final int MAX_SPAN_ID_LENGTH = 32;

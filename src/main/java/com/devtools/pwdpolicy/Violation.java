@@ -11,7 +11,7 @@ public record Violation(
 
     @Override
     public int compareTo(Violation other) {
-        int severityCompare = Integer.compare(other.type.severity().priority(), this.type.severity().priority());
+        int severityCompare = Integer.compare(other.type.getSeverity().getPriority(), this.type.getSeverity().getPriority());
         if (severityCompare != 0) return severityCompare;
         return Integer.compare(this.order, other.order);
     }

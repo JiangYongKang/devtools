@@ -109,4 +109,42 @@ class ReqTraceServiceSuccessTest {
 
         TraceContextHolder.pop();
     }
+
+    @Test
+    void testAttributeMethod() {
+        TraceContext ctx = TraceContext.builder()
+                .traceId("abc")
+                .spanId("def")
+                .attribute("k1", "v1")
+                .attribute("k2", "v2")
+                .build();
+
+        Map<String, String> attrs = ctx.attributes();
+        assertEquals("v1", attrs.get("k1"));
+        assertEquals("v2", attrs.get("k2"));
+        assertEquals(2, attrs.size());
+
+        attrs.put("k3", "v3");
+        Map<String, String> original = ctx.attributes();
+        assertNull(original.get("k3"));
+    }
+
+    @Test
+    void testAttributesMapMethod() {
+        Map<String, String> input = new HashMap<>();
+        input.put("a", "1");
+        input.put("b", "2");
+
+        TraceContext ctx = TraceContext.builder()
+                .traceId("t")
+                .spanId("s")
+                .attributes(input)
+                .build();
+
+        assertEquals("1", ctx.attributes().get("a"));
+        assertEquals("2", ctx.attributes().get("b"));
+
+        input.put("c", "3");
+        assertNull(ctx.attributes().get("c"));
+    }
 }

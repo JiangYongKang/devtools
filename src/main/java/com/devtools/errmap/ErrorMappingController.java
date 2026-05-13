@@ -58,9 +58,23 @@ public class ErrorMappingController {
      */
     @PostMapping("/load-snapshot")
     public ResponseEntity<ApiSuccessResponse> loadSnapshot(@RequestBody SnapshotRequest request) {
+        Map<String, ErrorCodeRegistry.MappingEntry> internalMappings = new java.util.HashMap<>();
+        if (request.mappings != null) {
+            for (Map.Entry<String, MappingEntryDto> entry : request.mappings.entrySet()) {
+                MappingEntryDto dto = entry.getValue();
+                internalMappings.put(entry.getKey(), new ErrorCodeRegistry.MappingEntry(
+                        dto.externalCode,
+                        dto.httpStatus,
+                        dto.retryable,
+                        dto.idempotent,
+                        dto.userMessage,
+                        dto.deprecationInfo
+                ));
+            }
+        }
         registry.loadSnapshot(
                 request.version,
-                request.mappings,
+                internalMappings,
                 request.externalToInternal
         );
         return ResponseEntity.ok(
@@ -145,9 +159,18 @@ public class ErrorMappingController {
 
     public record SimulateRequest(String internalCode, String exceptionType, String message) {}
 
+    public record MappingEntryDto(
+            String externalCode,
+            int httpStatus,
+            boolean retryable,
+            boolean idempotent,
+            String userMessage,
+            String deprecationInfo
+    ) {}
+
     public record SnapshotRequest(
             String version,
-            Map<String, ErrorCodeRegistry.MappingEntry> mappings,
+            Map<String, MappingEntryDto> mappings,
             Map<String, String> externalToInternal
     ) {}
 

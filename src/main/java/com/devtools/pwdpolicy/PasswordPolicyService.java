@@ -211,7 +211,7 @@ public class PasswordPolicyService {
         if (finalViolations.isEmpty()) {
             return PasswordValidateResult.pass(policy.version(), entropy, charLength, byteLength);
         } else {
-            return PasswordValidateResult.fail(policy.version(), entropy, charLength, finalViolations);
+            return PasswordValidateResult.fail(policy.version(), entropy, charLength, byteLength, finalViolations);
         }
     }
 

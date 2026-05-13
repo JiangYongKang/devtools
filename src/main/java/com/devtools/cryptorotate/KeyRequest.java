@@ -11,7 +11,8 @@ public record KeyRequest(
         String curveName,
         KeyFormat format,
         String keyId,
-        String description
+        String description,
+        String templateVersion
 ) {
 
     /**

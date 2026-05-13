@@ -5,16 +5,13 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
 
 public class BatchShardScheduler<T> {
 
@@ -81,14 +78,18 @@ public class BatchShardScheduler<T> {
         }
 
         JobStatus currentStatus = state.getCurrentProgress().status();
-        if (currentStatus == JobStatus.SUCCESS || currentStatus == JobStatus.FAILED ||
-                currentStatus == JobStatus.PARTIAL_SUCCESS || currentStatus == JobStatus.CANCELLED ||
-                currentStatus == JobStatus.TIMEOUT) {
+        if (isTerminalStatus(currentStatus)) {
             throw new BatchShardException(ERROR_CODE_JOB_ALREADY_COMPLETED,
                     "Job already completed with status: " + currentStatus);
         }
 
         return state.cancel();
+    }
+
+    private boolean isTerminalStatus(JobStatus status) {
+        return status == JobStatus.SUCCESS || status == JobStatus.FAILED ||
+                status == JobStatus.PARTIAL_SUCCESS || status == JobStatus.CANCELLED ||
+                status == JobStatus.TIMEOUT;
     }
 
     private void validateInput(List<BatchShardElement<T>> elements, int requestedParallelism, int requestedShardCount) {
@@ -135,7 +136,6 @@ public class BatchShardScheduler<T> {
         notifyProgress(jobState);
 
         ExecutorService executor = config.executor();
-        int parallelism = jobState.getEffectiveParallelism();
 
         for (BatchShard<T> shard : shards) {
             if (shard.elements().isEmpty()) {
@@ -145,7 +145,7 @@ public class BatchShardScheduler<T> {
             jobState.scheduleShard(shard, worker, executor);
         }
 
-        jobState.waitForCompletion(config.jobTimeoutMs(), config.shardTimeoutMs());
+        jobState.waitForCompletion(config.jobTimeoutMs());
     }
 
     private void notifyProgress(JobState jobState) {
@@ -154,7 +154,6 @@ public class BatchShardScheduler<T> {
             try {
                 callback.onProgress(jobState.getCurrentProgress());
             } catch (Exception e) {
-                // 进度回调异常不影响作业执行
             }
         }
     }
@@ -174,8 +173,9 @@ public class BatchShardScheduler<T> {
         private final AtomicInteger processedElements;
         private final AtomicBoolean cancelled;
         private final Instant startedAt;
-        private final CountDownLatch completionLatch;
         private final ConcurrentMap<Integer, ShardExecution> shardExecutions;
+        private final Object completionLock;
+        private volatile boolean completed;
 
         public JobState(String jobId, int totalShards, int totalElements, List<ShardProgress> initialProgresses,
                         ShardWorker<T> worker, JobProgressCallback progressCallback, int effectiveParallelism) {
@@ -196,8 +196,9 @@ public class BatchShardScheduler<T> {
             this.processedElements = new AtomicInteger(0);
             this.cancelled = new AtomicBoolean(false);
             this.startedAt = Instant.now();
-            this.completionLatch = new CountDownLatch(1);
             this.shardExecutions = new ConcurrentHashMap<>();
+            this.completionLock = new Object();
+            this.completed = false;
         }
 
         public String getJobId() {
@@ -276,24 +277,28 @@ public class BatchShardScheduler<T> {
         private void checkCompletion() {
             int finished = completedShards.get() + failedShards.get() + cancelledShards.get();
             if (finished >= totalShards) {
-                JobStatus finalStatus;
-                String errorMessage = null;
+                synchronized (completionLock) {
+                    if (completed) {
+                        return;
+                    }
+                    completed = true;
 
-                if (cancelled.get()) {
-                    finalStatus = JobStatus.CANCELLED;
-                    errorMessage = "Job cancelled";
-                } else if (failedShards.get() > 0 && completedShards.get() > 0) {
-                    finalStatus = JobStatus.PARTIAL_SUCCESS;
-                } else if (failedShards.get() > 0) {
-                    finalStatus = JobStatus.FAILED;
-                    errorMessage = "All shards failed";
-                } else {
-                    finalStatus = JobStatus.SUCCESS;
+                    JobStatus finalStatus;
+
+                    if (cancelled.get()) {
+                        finalStatus = JobStatus.CANCELLED;
+                    } else if (failedShards.get() > 0 && completedShards.get() > 0) {
+                        finalStatus = JobStatus.PARTIAL_SUCCESS;
+                    } else if (failedShards.get() > 0) {
+                        finalStatus = JobStatus.FAILED;
+                    } else {
+                        finalStatus = JobStatus.SUCCESS;
+                    }
+
+                    jobStatus.set(finalStatus);
+                    notifyProgress(this);
+                    completionLock.notifyAll();
                 }
-
-                jobStatus.set(finalStatus);
-                notifyProgress(this);
-                completionLatch.countDown();
             } else {
                 notifyProgress(this);
             }
@@ -316,29 +321,31 @@ public class BatchShardScheduler<T> {
                     processedElements.get(),
                     progresses,
                     startedAt,
-                    (completionLatch.getCount() == 0) ? Instant.now() : null,
-                    (completionLatch.getCount() == 0 && jobStatus.get() != JobStatus.SUCCESS) ?
+                    completed ? Instant.now() : null,
+                    completed && jobStatus.get() != JobStatus.SUCCESS ?
                             (jobStatus.get() == JobStatus.CANCELLED ? "Job cancelled" : "Some shards failed") : null
             );
         }
 
-        public void waitForCompletion(long jobTimeoutMs, long shardTimeoutMs) {
-            try {
-                boolean completed = completionLatch.await(jobTimeoutMs, TimeUnit.MILLISECONDS);
+        public void waitForCompletion(long jobTimeoutMs) {
+            synchronized (completionLock) {
+                if (!completed) {
+                    try {
+                        completionLock.wait(jobTimeoutMs);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+
                 if (!completed) {
                     cancelled.set(true);
                     for (ShardExecution execution : shardExecutions.values()) {
                         execution.timeout();
                     }
                     jobStatus.set(JobStatus.TIMEOUT);
+                    completed = true;
                     notifyProgress(this);
-                    completionLatch.countDown();
                 }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                cancelled.set(true);
-                jobStatus.set(JobStatus.CANCELLED);
-                notifyProgress(this);
             }
         }
     }
@@ -349,7 +356,6 @@ public class BatchShardScheduler<T> {
         private final AtomicBoolean cancelled;
         private final AtomicBoolean timedOut;
         private final AtomicInteger processedCount;
-        private volatile Thread executingThread;
 
         public ShardExecution(JobState jobState, BatchShard<T> shard) {
             this.jobState = jobState;
@@ -365,7 +371,6 @@ public class BatchShardScheduler<T> {
                 return;
             }
 
-            executingThread = Thread.currentThread();
             Instant startTime = Instant.now();
 
             try {
@@ -399,18 +404,11 @@ public class BatchShardScheduler<T> {
                 } else {
                     markFailed(startTime, e.getMessage());
                 }
-            } finally {
-                executingThread = null;
             }
         }
 
         public void cancel() {
-            if (cancelled.compareAndSet(false, true)) {
-                Thread t = executingThread;
-                if (t != null) {
-                    t.interrupt();
-                }
-            }
+            cancelled.compareAndSet(false, true);
         }
 
         public void timeout() {

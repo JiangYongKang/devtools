@@ -17,6 +17,18 @@ public class ReqTraceController {
         this.reqTraceService = reqTraceService;
     }
 
+    /**
+     * POST /api/reqtrace/extract：提取或派生追踪标识，成功时将追踪头写入 HTTP 响应头。
+     *
+     * <p>线程可见性：每请求一个线程，上下文栈为 ThreadLocal，线程间隔离。
+     *
+     * <p>子线程继承策略：本接口内不创建子线程；跨线程需业务方使用 TraceHandoff。
+     *
+     * <p>最坏情况上界：头数量校验 + 优先级提取，与 Service 层一致。
+     *
+     * @param request 请求体
+     * @return 响应体（含响应头注入）
+     */
     @PostMapping("/extract")
     public ResponseEntity<ApiResponse<ReqTraceResult>> extract(
             @RequestBody ReqTraceRequest request
@@ -40,6 +52,15 @@ public class ReqTraceController {
         }
     }
 
+    /**
+     * POST /api/reqtrace/nested：验证跨线程池 handoff 契约。
+     *
+     * <p>线程可见性：在内部线程池执行，TraceHandoff 捕获并传递上下文。
+     *
+     * <p>子线程继承策略：子线程继承 traceId，独立 spanId。
+     *
+     * @return 子线程中的追踪结果
+     */
     @PostMapping("/nested")
     public ResponseEntity<ApiResponse<ReqTraceResult>> nested() {
         try {
@@ -58,6 +79,11 @@ public class ReqTraceController {
         }
     }
 
+    /**
+     * POST /api/reqtrace/clear：清空当前线程上下文，用于泄漏检测或手动重置。
+     *
+     * <p>线程可见性：仅当前请求线程。
+     */
     @PostMapping("/clear")
     public ResponseEntity<ApiResponse<Void>> clear() {
         reqTraceService.clearContext();

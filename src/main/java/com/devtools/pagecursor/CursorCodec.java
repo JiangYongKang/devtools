@@ -125,7 +125,7 @@ public class CursorCodec {
             pos += nameLen;
             int valLen = readInt(payload, pos);
             pos += 4;
-            Object value = deserializeValue(payload, pos, valLen);
+            Object value = deserializeValue(payload, pos);
             pos += valLen;
             builder.sortKeyValue(new SortKeyValue(name, value));
         }
@@ -150,7 +150,7 @@ public class CursorCodec {
         throw new PageCursorException("INVALID_CURSOR_VALUE", "Unsupported value type: " + value.getClass());
     }
 
-    private Object deserializeValue(byte[] buf, int off, int len) {
+    private Object deserializeValue(byte[] buf, int off) {
         byte type = buf[off];
         off++;
         return switch (type) {

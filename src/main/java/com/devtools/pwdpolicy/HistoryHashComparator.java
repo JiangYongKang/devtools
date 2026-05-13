@@ -2,7 +2,6 @@ package com.devtools.pwdpolicy;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.Arrays;
 import java.util.Base64;
 
 public class HistoryHashComparator {

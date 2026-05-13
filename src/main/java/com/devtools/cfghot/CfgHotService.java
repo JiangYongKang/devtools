@@ -149,6 +149,8 @@ public class CfgHotService {
      * 重入与关闭后行为：关闭后新增订阅会抛出异常；同一订阅者重复注册行为由调用方控制。
      * 最坏情况事件合并次数上界：订阅者接收的是防抖合并后的事件，每次防抖周期最多一个事件。
      *
+     * 如果已有有效快照，会立即发送一个 LOADED 事件给新订阅者。
+     *
      * 监听句柄泄漏风险：订阅者若持有外部强引用，在 unregister 前不会被 GC。
      *
      * @param registrationId 注册 ID
@@ -172,6 +174,23 @@ public class CfgHotService {
         }
 
         state.subscribers().add(subscriber);
+
+        CfgHotSnapshot snapshot = state.currentSnapshot().get();
+        if (snapshot != null && snapshot.valid()) {
+            long seq = eventSequenceGenerator.incrementAndGet();
+            CfgHotEvent loadedEvent = CfgHotEvent.loaded(
+                    registrationId,
+                    state.filePath().toString(),
+                    snapshot,
+                    seq
+            );
+            callbackExecutor.submit(() -> {
+                try {
+                    subscriber.onEvent(loadedEvent);
+                } catch (Exception e) {
+                }
+            });
+        }
     }
 
     /**
@@ -244,7 +263,10 @@ public class CfgHotService {
         }
         RegistrationState state = registrations.remove(registrationId);
         if (state != null) {
-            state.debounceFuture().ifPresent(f -> f.cancel(false));
+            ScheduledFuture<?> future = state.debounceFuture().get();
+            if (future != null) {
+                future.cancel(false);
+            }
             state.queue().clear();
         }
     }
@@ -281,8 +303,8 @@ public class CfgHotService {
         if (closed) {
             return false;
         }
-        FileChangedEvent event = new FileChangedEvent(eventTime, state.version().incrementAndGet());
-        if (!state.queue().offer(event)) {
+        Object marker = new Object();
+        if (!state.queue().offer(marker)) {
             long seq = eventSequenceGenerator.incrementAndGet();
             publishEvent(state, CfgHotEvent.queueOverflow(
                     state.config().registrationId(),
@@ -296,11 +318,14 @@ public class CfgHotService {
 
     private void scheduleDebounce(RegistrationState state) {
         Duration debounce = state.config().debounceInterval();
-        state.debounceFuture().set(scheduler.schedule(
+        ScheduledFuture<?> oldFuture = state.debounceFuture().getAndSet(scheduler.schedule(
                 () -> processDebounced(state),
                 debounce.toMillis(),
                 TimeUnit.MILLISECONDS
         ));
+        if (oldFuture != null) {
+            oldFuture.cancel(false);
+        }
     }
 
     private void processDebounced(RegistrationState state) {
@@ -308,21 +333,19 @@ public class CfgHotService {
             return;
         }
 
-        FileChangedEvent latestEvent = null;
+        boolean hasEvents = false;
         while (!state.queue().isEmpty()) {
-            FileChangedEvent event = state.queue().poll();
-            if (event != null) {
-                latestEvent = event;
-            }
+            state.queue().poll();
+            hasEvents = true;
         }
 
-        if (latestEvent == null) {
+        if (!hasEvents) {
             scheduleDebounce(state);
             return;
         }
 
         try {
-            processFileChange(state, latestEvent);
+            processFileChange(state);
         } catch (Exception e) {
             long seq = eventSequenceGenerator.incrementAndGet();
             publishEvent(state, CfgHotEvent.validationFailed(
@@ -338,7 +361,7 @@ public class CfgHotService {
         }
     }
 
-    private void processFileChange(RegistrationState state, FileChangedEvent event) {
+    private void processFileChange(RegistrationState state) {
         CfgHotRegistrationConfig config = state.config();
         Path filePath = state.filePath();
 
@@ -510,7 +533,7 @@ public class CfgHotService {
             Path filePath,
             CfgHotContentParser parser,
             CfgHotValidator validator,
-            BlockingQueue<FileChangedEvent> queue,
+            BlockingQueue<Object> queue,
             AtomicReference<CfgHotSnapshot> currentSnapshot,
             CopyOnWriteArrayList<CfgHotSubscriber> subscribers,
             ReentrantReadWriteLock lock,
@@ -522,7 +545,7 @@ public class CfgHotService {
                 Path filePath,
                 CfgHotContentParser parser,
                 CfgHotValidator validator,
-                BlockingQueue<FileChangedEvent> queue,
+                BlockingQueue<Object> queue,
                 AtomicReference<CfgHotSnapshot> currentSnapshot,
                 CopyOnWriteArrayList<CfgHotSubscriber> subscribers,
                 ReentrantReadWriteLock lock,
@@ -532,14 +555,12 @@ public class CfgHotService {
                     subscribers, lock, version, new AtomicReference<>());
         }
 
-        Optional<ScheduledFuture<?>> debounceFuture() {
-            return Optional.ofNullable(debounceFuture.get());
+        public AtomicReference<ScheduledFuture<?>> debounceFuture() {
+            return debounceFuture;
         }
 
-        java.util.concurrent.locks.Lock writeLock() {
+        public java.util.concurrent.locks.Lock writeLock() {
             return lock.writeLock();
         }
     }
-
-    private record FileChangedEvent(Instant eventTime, long version) {}
 }

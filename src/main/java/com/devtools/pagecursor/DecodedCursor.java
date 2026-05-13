@@ -1,15 +1,14 @@
 package com.devtools.pagecursor;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 public record DecodedCursor(long issuedAtMillis, List<SortKeyValue> sortKeyValues) {
     public DecodedCursor {
         if (sortKeyValues == null) {
-            sortKeyValues = Collections.emptyList();
+            sortKeyValues = List.of();
         }
-        sortKeyValues = Collections.unmodifiableList(new ArrayList<>(sortKeyValues));
+        sortKeyValues = List.copyOf(sortKeyValues);
     }
 
     public static Builder builder() {

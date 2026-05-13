@@ -1,11 +1,17 @@
 package com.devtools.validchain;
 
-import org.springframework.stereotype.Service;
-
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
 
 @Service
 public class ValidChainService {
@@ -104,31 +110,29 @@ public class ValidChainService {
 
     private ValidationResult executeRules(RuleSnapshot snapshot, ValidationContext context) {
         List<RuleDefinition> sortedRules = sortRules(snapshot.rules());
+        int totalRules = sortedRules.size();
 
         List<Violation> violations = new ArrayList<>();
         Set<String> dedupKeys = new HashSet<>();
         Map<String, Integer> fieldViolationCount = new HashMap<>();
+        Set<String> shortCircuitedFields = new HashSet<>();
 
-        int rulesEvaluated = 0;
         int shortCircuited = 0;
         int executionOrder = 0;
 
-        boolean fieldLevelShortCircuited = false;
-
         for (RuleDefinition rule : sortedRules) {
-            if (fieldLevelShortCircuited && rule.ruleType() == RuleType.FIELD) {
+            if (rule.ruleType() == RuleType.FIELD
+                    && shortCircuitedFields.contains(rule.targetField())) {
                 shortCircuited++;
                 continue;
             }
 
             RuleExecutor executor = findExecutor(rule);
             if (executor == null) {
-                rulesEvaluated++;
                 continue;
             }
 
             executionOrder++;
-            rulesEvaluated++;
 
             boolean passed = executor.execute(rule, context);
             if (!passed) {
@@ -163,20 +167,20 @@ public class ValidChainService {
                 fieldViolationCount.put(rule.targetField(), fieldCount + 1);
 
                 if (rule.failFast() && rule.ruleType() == RuleType.FIELD) {
-                    fieldLevelShortCircuited = true;
+                    shortCircuitedFields.add(rule.targetField());
                 }
             }
         }
 
         if (violations.isEmpty()) {
-            return ValidationResult.success(rulesEvaluated);
+            return ValidationResult.success(totalRules);
         }
 
         List<Violation> sortedViolations = violations.stream()
                 .sorted(Comparator.comparingInt(Violation::executionOrder))
                 .toList();
 
-        return ValidationResult.failed(rulesEvaluated, shortCircuited, sortedViolations);
+        return ValidationResult.failed(totalRules, shortCircuited, sortedViolations);
     }
 
     private List<RuleDefinition> sortRules(List<RuleDefinition> rules) {

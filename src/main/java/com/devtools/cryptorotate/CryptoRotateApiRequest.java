@@ -48,7 +48,8 @@ public record CryptoRotateApiRequest(
                 item.curveName(),
                 format,
                 item.keyId(),
-                item.description()
+                item.description(),
+                templateVersion
         );
     }
 

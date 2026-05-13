@@ -18,11 +18,6 @@ public class RuleGraphValidator {
             return GraphValidationResult.cycle(cycleRules);
         }
 
-        List<String> unreachable = detectUnreachable(rules, ruleMap);
-        if (!unreachable.isEmpty()) {
-            return GraphValidationResult.unreachable(unreachable);
-        }
-
         return GraphValidationResult.success();
     }
 

@@ -1,13 +1,5 @@
 package com.devtools.pwdpolicy;
 
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
 public class UnicodeValidator {
 
     /**
@@ -55,7 +47,7 @@ public class UnicodeValidator {
     }
 
     private static boolean isNonCharacter(int codePoint) {
-        if ((codePoint >= 0xFDD0 && codePoint <= 0xFDEF) {
+        if (codePoint >= 0xFDD0 && codePoint <= 0xFDEF) {
             return true;
         }
         int plane = codePoint >> 16;

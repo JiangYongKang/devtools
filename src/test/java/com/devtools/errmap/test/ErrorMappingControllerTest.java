@@ -1,11 +1,17 @@
 package com.devtools.errmap.test;
 
+import com.devtools.errmap.ErrorCodeRegistry;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -17,6 +23,11 @@ class ErrorMappingControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ErrorCodeRegistry errorCodeRegistry;
+
+    private ErrorCodeRegistry.RegistrySnapshot originalSnapshot;
 
     @Test
     void testMapKnownErrorCodeSuccess() throws Exception {
@@ -109,45 +120,58 @@ class ErrorMappingControllerTest {
 
     @Test
     void testLoadSnapshotAndVersionSwitching() throws Exception {
-        mockMvc.perform(get("/api/errmap/version"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.version").value("v1"));
+        ErrorCodeRegistry.RegistrySnapshot saved = errorCodeRegistry.getSnapshot();
+        try {
+            mockMvc.perform(get("/api/errmap/version"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.version").value("v1"));
 
-        String snapshotBody = "{" +
-                "\"version\": \"v2-controller-test\"," +
-                "\"mappings\": {" +
-                "  \"NEW_V2_CODE\": {" +
-                "    \"externalCode\": \"V2_ERROR\"," +
-                "    \"httpStatus\": 400," +
-                "    \"retryable\": false," +
-                "    \"idempotent\": true," +
-                "    \"userMessage\": \"V2 版本错误\"" +
-                "  }" +
-                "}," +
-                "\"externalToInternal\": {\"V2_ERROR\": \"NEW_V2_CODE\"}" +
-                "}";
+            String snapshotBody = "{" +
+                    "\"version\": \"v2-controller-test\"," +
+                    "\"mappings\": {" +
+                    "  \"NEW_V2_CODE\": {" +
+                    "    \"externalCode\": \"V2_ERROR\"," +
+                    "    \"httpStatus\": 400," +
+                    "    \"retryable\": false," +
+                    "    \"idempotent\": true," +
+                    "    \"userMessage\": \"V2 版本错误\"" +
+                    "  }" +
+                    "}," +
+                    "\"externalToInternal\": {\"V2_ERROR\": \"NEW_V2_CODE\"}" +
+                    "}";
 
-        mockMvc.perform(post("/api/errmap/load-snapshot")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(snapshotBody))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.version").value("v2-controller-test"));
+            mockMvc.perform(post("/api/errmap/load-snapshot")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(snapshotBody))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.version").value("v2-controller-test"));
 
-        mockMvc.perform(get("/api/errmap/version"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.version").value("v2-controller-test"));
+            mockMvc.perform(get("/api/errmap/version"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.version").value("v2-controller-test"));
 
-        String mapRequestBody = "{" +
-                "\"internalCode\": \"NEW_V2_CODE\"," +
-                "\"diagnosticContext\": \"v2 test\"" +
-                "}";
+            String mapRequestBody = "{" +
+                    "\"internalCode\": \"NEW_V2_CODE\"," +
+                    "\"diagnosticContext\": \"v2 test\"" +
+                    "}";
 
-        mockMvc.perform(post("/api/errmap/map")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(mapRequestBody))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode").value("V2_ERROR"))
-                .andExpect(header().string("X-Code-Table-Version", "v2-controller-test"));
+            mockMvc.perform(post("/api/errmap/map")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(mapRequestBody))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value("V2_ERROR"))
+                    .andExpect(header().string("X-Code-Table-Version", "v2-controller-test"));
+        } finally {
+            Map<String, String> reverseMap = new java.util.HashMap<>();
+            for (Map.Entry<String, ErrorCodeRegistry.MappingEntry> entry : saved.getMappings().entrySet()) {
+                reverseMap.put(entry.getValue().getExternalCode(), entry.getKey());
+            }
+            errorCodeRegistry.loadSnapshot(
+                    saved.getVersion(),
+                    saved.getMappings(),
+                    reverseMap
+            );
+        }
     }
 
     @Test

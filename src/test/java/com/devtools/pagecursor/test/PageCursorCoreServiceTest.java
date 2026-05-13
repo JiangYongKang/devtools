@@ -3,6 +3,7 @@ package com.devtools.pagecursor.test;
 import com.devtools.pagecursor.CursorCodec;
 import com.devtools.pagecursor.DecodedCursor;
 import com.devtools.pagecursor.PageCursorException;
+import com.devtools.pagecursor.PageCursorService;
 import com.devtools.pagecursor.PageRequest;
 import com.devtools.pagecursor.SortKeyValue;
 import org.junit.jupiter.api.Test;
@@ -206,5 +207,38 @@ class PageCursorCoreServiceTest {
                 () -> codec.encode(List.of(new SortKeyValue("key", 3.14)))
         );
         assertEquals("INVALID_CURSOR_VALUE", ex.getErrorCode());
+    }
+
+    @Test
+    void testExtractSortKeyFromItem() {
+        record TestItem(long id, String name, long score) {}
+        TestItem item = new TestItem(101L, "alpha", 9500L);
+
+        List<String> sortKeyNames = List.of("score", "id");
+
+        List<SortKeyValue> keys = PageCursorService.extractSortKeyFromItem(
+                item,
+                sortKeyNames,
+                new java.util.function.Function<>() {
+                    private int idx = 0;
+                    @Override
+                    public Object apply(Object o) {
+                        TestItem ti = (TestItem) o;
+                        String name = sortKeyNames.get(idx++);
+                        return switch (name) {
+                            case "id" -> ti.id();
+                            case "name" -> ti.name();
+                            case "score" -> ti.score();
+                            default -> null;
+                        };
+                    }
+                }
+        );
+
+        assertEquals(2, keys.size());
+        assertEquals("score", keys.get(0).name());
+        assertEquals(9500L, keys.get(0).value());
+        assertEquals("id", keys.get(1).name());
+        assertEquals(101L, keys.get(1).value());
     }
 }

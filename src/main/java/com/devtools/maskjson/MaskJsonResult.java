@@ -1,16 +1,13 @@
 package com.devtools.maskjson;
 
-import java.util.List;
 import java.util.Map;
 
 public record MaskJsonResult(
-        String outputJson,
-        int processedNodeCount,
+        Map<String, Object> maskedJson,
+        String maskedJsonString,
+        int nodeCount,
+        int depth,
         int maskedFieldCount,
-        int whitelistedFieldCount,
-        int treeDepth,
-        List<String> irreversibleFields,
-        Map<String, String> maskedPaths,
-        boolean fullyReversible
+        String version
 ) {
 }
