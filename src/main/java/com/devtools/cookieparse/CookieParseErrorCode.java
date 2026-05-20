@@ -1,0 +1,11 @@
+package com.devtools.cookieparse;
+
+public enum CookieParseErrorCode {
+    SYNTAX_ERROR,
+    POLICY_VERSION_MISMATCH,
+    BATCH_LIMIT_EXCEEDED,
+    COOKIE_COUNT_EXCEEDED,
+    ATTRIBUTE_LENGTH_EXCEEDED,
+    INVALID_EXPIRES_FORMAT,
+    UNKNOWN_ATTRIBUTE
+}

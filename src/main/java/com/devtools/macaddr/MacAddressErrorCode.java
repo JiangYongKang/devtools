@@ -1,0 +1,13 @@
+package com.devtools.macaddr;
+
+public enum MacAddressErrorCode {
+    INVALID_LENGTH,
+    INVALID_CHARACTER,
+    INVALID_SEPARATOR,
+    BATCH_SIZE_EXCEEDED,
+    TABLE_VERSION_MISMATCH,
+    OUI_NOT_FOUND,
+    TABLE_EXPIRED,
+    NULL_INPUT,
+    RESERVED_ADDRESS
+}
