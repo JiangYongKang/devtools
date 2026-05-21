@@ -1,0 +1,45 @@
+C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\test\java\com\devtools\tokenlife\test\TestRunner.java:3: 错误: 程序包org.junit.platform.launcher不存在
+import org.junit.platform.launcher.*;
+^
+C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\test\java\com\devtools\tokenlife\test\TestRunner.java:4: 错误: 程序包org.junit.platform.launcher.core不存在
+import org.junit.platform.launcher.core.*;
+^
+C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\test\java\com\devtools\tokenlife\test\TestRunner.java:5: 错误: 程序包org.junit.platform.launcher.listeners不存在
+import org.junit.platform.launcher.listeners.*;
+^
+C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\test\java\com\devtools\tokenlife\test\TestRunner.java:14: 错误: 找不到符号
+        LauncherDiscoveryRequest request = LauncherDiscoveryRequestBuilder.request()
+        ^
+  符号:   类 LauncherDiscoveryRequest
+  位置: 类 TestRunner
+C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\test\java\com\devtools\tokenlife\test\TestRunner.java:14: 错误: 找不到符号
+        LauncherDiscoveryRequest request = LauncherDiscoveryRequestBuilder.request()
+                                           ^
+  符号:   变量 LauncherDiscoveryRequestBuilder
+  位置: 类 TestRunner
+C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\test\java\com\devtools\tokenlife\test\TestRunner.java:23: 错误: 找不到符号
+        Launcher launcher = LauncherFactory.create();
+        ^
+  符号:   类 Launcher
+  位置: 类 TestRunner
+C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\test\java\com\devtools\tokenlife\test\TestRunner.java:23: 错误: 找不到符号
+        Launcher launcher = LauncherFactory.create();
+                            ^
+  符号:   变量 LauncherFactory
+  位置: 类 TestRunner
+C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\test\java\com\devtools\tokenlife\test\TestRunner.java:24: 错误: 找不到符号
+        SummaryGeneratingListener listener = new SummaryGeneratingListener();
+        ^
+  符号:   类 SummaryGeneratingListener
+  位置: 类 TestRunner
+C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\test\java\com\devtools\tokenlife\test\TestRunner.java:24: 错误: 找不到符号
+        SummaryGeneratingListener listener = new SummaryGeneratingListener();
+                                                 ^
+  符号:   类 SummaryGeneratingListener
+  位置: 类 TestRunner
+C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\test\java\com\devtools\tokenlife\test\TestRunner.java:28: 错误: 找不到符号
+        TestExecutionSummary summary = listener.getSummary();
+        ^
+  符号:   类 TestExecutionSummary
+  位置: 类 TestRunner
+10 个错误
