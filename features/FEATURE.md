@@ -230,23 +230,23 @@
 - 178 [已完成] CSV 方言检测骨架
 - 179 [已完成] Excel 公式引用单元格列举
 - 180 [已完成] 数据透视表配置草稿校验
-- 181 [未实现] SQL WHERE 参数化占位识别
-- 182 [未实现] SQL 执行计划关键指标高亮
-- 183 [未实现] NoSQL 查询 DSL 缩进排版
-- 184 [未实现] Redis 命令序列可读注释化
-- 185 [未实现] MongoDB 聚合管道阶段说明
-- 186 [未实现] Elasticsearch DSL 结构化摘要
-- 187 [未实现] GraphQL 变量与操作名绑定检查
-- 188 [未实现] Cypher 查询关键字排版
-- 189 [未实现] Spark SQL 片段格式化
-- 190 [未实现] Flink SQL 窗口语义注释骨架
-- 191 [未实现] DAG 任务依赖文本时间表
-- 192 [未实现] Kubernetes 清单字段路径校验
-- 193 [未实现] Helm values 合并冲突提示
-- 194 [未实现] Docker Compose 服务依赖拓扑
-- 195 [未实现] Terraform 资源依赖图文本导出
-- 196 [未实现] Ansible Playbook 任务列表摘要
-- 197 [未实现] Jenkinsfile 阶段流水线草稿
-- 198 [未实现] GitHub Actions 作业图摘要
-- 199 [未实现] Prometheus 告警规则表达式说明
-- 200 [未实现] Grafana 面板变量查询草稿校验
+- 181 [已完成] SQL WHERE 参数化占位识别
+- 182 [已完成] SQL 执行计划关键指标高亮
+- 183 [已完成] NoSQL 查询 DSL 缩进排版
+- 184 [已完成] Redis 命令序列可读注释化
+- 185 [已完成] MongoDB 聚合管道阶段说明
+- 186 [已完成] Elasticsearch DSL 结构化摘要
+- 187 [已完成] GraphQL 变量与操作名绑定检查
+- 188 [已完成] Cypher 查询关键字排版
+- 189 [已完成] Spark SQL 片段格式化
+- 190 [已完成] Flink SQL 窗口语义注释骨架
+- 191 [已完成] DAG 任务依赖文本时间表
+- 192 [已完成] Kubernetes 清单字段路径校验
+- 193 [已完成] Helm values 合并冲突提示
+- 194 [已完成] Docker Compose 服务依赖拓扑
+- 195 [已完成] Terraform 资源依赖图文本导出
+- 196 [已完成] Ansible Playbook 任务列表摘要
+- 197 [已完成] Jenkinsfile 阶段流水线草稿
+- 198 [已完成] GitHub Actions 作业图摘要
+- 199 [已完成] Prometheus 告警规则表达式说明
+- 200 [已完成] Grafana 面板变量查询草稿校验
