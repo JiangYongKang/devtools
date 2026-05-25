@@ -1,9 +1,0 @@
-﻿C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\main\java\com\devtools\tokenlife\RemainingTier.java
-C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\main\java\com\devtools\tokenlife\RevocationStatus.java
-C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\main\java\com\devtools\tokenlife\TokenErrorResponse.java
-C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\main\java\com\devtools\tokenlife\TokenLifecycleController.java
-C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\main\java\com\devtools\tokenlife\TokenLifecycleException.java
-C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\main\java\com\devtools\tokenlife\TokenLifecycleRequest.java
-C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\main\java\com\devtools\tokenlife\TokenLifecycleResponse.java
-C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\main\java\com\devtools\tokenlife\TokenLifecycleService.java
-C:\Users\vince\GoletaLab\SoloCoder-2\devtools\src\main\java\com\devtools\tokenlife\TokenType.java
